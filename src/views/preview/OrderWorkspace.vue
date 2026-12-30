@@ -93,6 +93,19 @@ export default {
     selectedId () {
       this.dispatchError = ''
       this.loadDetail()
+    },
+    '$route.query.order' (code) {
+      const order = this.orders.find(item => item.code === code)
+      if (!order) return
+      if (!this.visibleOrders.some(item => item.id === order.id)) {
+        this.filter = 'all'
+        this.query = ''
+      }
+      this.selectedId = order.id
+    },
+    '$demoUpdates.revision' () {
+      this.refreshOrders()
+      if (this.merchant) this.loadVehicles()
     }
   },
   mounted () {
@@ -204,7 +217,13 @@ export default {
       }
     },
     switchRole (orderCode) {
-      this.$router.push({ path: '/user/order', query: { order: orderCode } })
+      const query = { order: orderCode }
+      const openCustomer = () => this.$router.push({ path: '/user/order', query }, () => {})
+      if (this.$route.query.order === orderCode) {
+        openCustomer()
+      } else {
+        this.$router.replace({ path: this.$route.path, query: { ...this.$route.query, ...query } }, openCustomer)
+      }
     }
   }
 }

@@ -11,6 +11,10 @@ const keyFor = id => prefix + id
 const success = data => ({ data: { code: 0, data } })
 const failure = () => ({ data: { code: 1, data: null } })
 
+export function isDemoStorageKey(key) {
+  return key === null || (typeof key === 'string' && key.startsWith(prefix))
+}
+
 export function createDemo(storage, locks) {
   const memory = new Map()
   let persistent = Boolean(storage)

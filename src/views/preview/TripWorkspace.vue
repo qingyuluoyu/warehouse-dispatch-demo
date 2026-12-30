@@ -16,6 +16,10 @@
       </button>
     </div>
 
+    <p v-if="tripLinkMissing" class="trip-link-notice" role="status">
+      该演示车次已不存在，请从列表选择现有车次。
+    </p>
+
     <div class="work-columns trip-columns">
       <section class="workspace-panel queue-panel" aria-labelledby="trip-list-heading">
         <header class="queue-head">
@@ -66,7 +70,7 @@ export default {
   data () {
     return {
       filter: 'all', query: '', trips: [], total: 0, loaded: false, loading: false, error: '',
-      selectedCode: null, detail: null, detailLoading: false, detailError: '', detailRequest: 0
+      selectedCode: null, tripLinkMissing: false, detail: null, detailLoading: false, detailError: '', detailRequest: 0
     }
   },
   computed: {
@@ -94,12 +98,9 @@ export default {
   watch: {
     selectedCode () { this.loadDetail() },
     '$route.query.trip' (trip) {
-      if (this.trips.some(item => item.scheduleCode === trip)) {
-        this.filter = 'all'
-        this.query = ''
-        this.selectedCode = trip
-      }
-    }
+      if (this.loaded) this.selectLinkedTrip(trip)
+    },
+    '$demoUpdates.revision' () { this.loadTrips() }
   },
   mounted () { this.loadTrips() },
   beforeDestroy () { this.detailRequest++ },
@@ -115,11 +116,29 @@ export default {
       this.keepVisible(this.selectedCode)
     },
     keepVisible (code) {
+      if (this.tripLinkMissing) return
       const trip = this.visibleTrips.find(item => item.scheduleCode === code) || this.visibleTrips[0]
       this.selectedCode = trip ? trip.scheduleCode : null
     },
+    selectLinkedTrip (code) {
+      const linked = typeof code === 'string' && code.length > 0
+      this.tripLinkMissing = linked && !this.trips.some(trip => trip.scheduleCode === code)
+      if (this.tripLinkMissing) {
+        this.selectedCode = null
+        return
+      }
+      if (linked && !this.visibleTrips.some(trip => trip.scheduleCode === code)) {
+        this.filter = 'all'
+        this.query = ''
+      }
+      this.keepVisible(code)
+    },
     chooseTrip (code) {
+      this.tripLinkMissing = false
       this.selectedCode = code
+      if (this.$route.query.trip && this.$route.query.trip !== code) {
+        this.$router.replace({ path: this.$route.path, query: { ...this.$route.query, trip: code } }, () => {})
+      }
       if (window.matchMedia('(max-width: 760px)').matches) this.$el.querySelector('#trip-heading').focus()
     },
     async loadTrips () {
@@ -133,8 +152,14 @@ export default {
         const previous = this.selectedCode
         this.trips = data.data.records.slice().sort((left, right) => Number(tripIsComplete(left)) - Number(tripIsComplete(right)))
         this.total = Number(data.data.total)
+        if (!this.loaded) {
+          this.selectLinkedTrip(this.$route.query.trip)
+        } else if (previous && !this.trips.some(trip => trip.scheduleCode === previous)) {
+          this.selectLinkedTrip(previous)
+        } else {
+          this.keepVisible(previous)
+        }
         this.loaded = true
-        this.keepVisible(previous || this.$route.query.trip)
         if (previous && previous === this.selectedCode) this.loadDetail()
       } catch (error) {
         this.error = '暂时无法读取车次，请刷新后重试。'

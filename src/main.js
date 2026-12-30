@@ -1,6 +1,6 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
-import { createDemo, demoRoles } from './demo.js'
+import { createDemo, demoRoles, isDemoStorageKey } from './demo.js'
 import Icon from './icons.js'
 import Landing from './views/Landing.vue'
 import WorkspaceShell from './views/preview/WorkspaceShell.vue'
@@ -17,9 +17,17 @@ function getStorage() {
   try { return window.localStorage } catch { return null }
 }
 
-const demo = createDemo(getStorage(), navigator.locks)
+const storage = getStorage()
+const demo = createDemo(storage, navigator.locks)
+const demoUpdates = Vue.observable({ revision: 0 })
+window.addEventListener('storage', event => {
+  if (event.storageArea === storage && isDemoStorageKey(event.key)) demoUpdates.revision++
+})
+
 const router = new VueRouter({
-  scrollBehavior(_to, _from, saved) { return saved || { x: 0, y: 0 } },
+  scrollBehavior(to, from, saved) {
+    return saved || (to.path !== from.path ? { x: 0, y: 0 } : undefined)
+  },
   routes: [
     { path: '/login', component: Landing },
     {
@@ -44,6 +52,7 @@ router.beforeEach((to, _from, next) => {
 })
 
 Vue.prototype.$store = { state: { account } }
+Vue.prototype.$demoUpdates = demoUpdates
 Vue.prototype.$get = function(path, params) {
   return demo.request(this.$route.meta.previewWorkspace, path, params)
 }

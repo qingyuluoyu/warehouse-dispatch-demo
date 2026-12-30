@@ -99,7 +99,8 @@ export default {
     '$route.query.address' (id) {
       const address = this.addresses.find(item => String(item.id) === id)
       if (address) this.selectedId = address.id
-    }
+    },
+    '$demoUpdates.revision' () { this.loadAddresses() }
   },
   mounted () { this.loadAddresses() },
   methods: {
