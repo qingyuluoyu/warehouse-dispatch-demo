@@ -1,0 +1,61 @@
+.shared-entry {
+  background: #f4efe4;
+  border: 1px solid #e1d8c5;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  color: #252b24;
+}
+.shared-entry h3 { margin: 0 0 4px; font-size: 16px; }
+.shared-entry p { margin: 0; color: #62574a; font-size: 14px; }
+.shared-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  border: 1px solid #9e713b;
+  border-radius: 7px;
+  padding: 8px 14px;
+  background: #e9bd82;
+  color: #251c12;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shared-start:disabled { opacity: .65; cursor: wait; }
+.shared-quiet { border: 0; background: none; padding: 8px 12px; cursor: pointer; color: #71552c; font: inherit; }
+.shared-entry .shared-entry-error { margin-top: 12px; color: #8b3124; }
+.sync-strip {
+  padding: 12px 16px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+.sync-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sync-indicator { display: flex; align-items: center; gap: 7px; color: #2f4d36; font-weight: 650; }
+.sync-indicator::before { content: ''; height: 8px; width: 8px; border-radius: 50%; background: #417749; }
+.sync-indicator.sync-issue { color: #7e3124; }
+.sync-indicator.sync-issue::before { background: #a55235; }
+.sync-message { color: #62574a; font-size: 14px; margin: 4px 0 0; }
+.sync-invites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.sync-invite { min-width: 0; display: grid; gap: 5px; }
+.sync-invite label { font-size: 14px; font-weight: 650; }
+.sync-invite-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.sync-invite-controls input {
+  flex: 1 1 120px;
+  min-width: 0;
+  border: 1px solid var(--work-border);
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+  color: var(--work-text);
+  background: #f9f6ef;
+}
+.sync-copy-status { margin: 7px 0 0; font-size: 14px; color: #315439; }
+.sync-arrival { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.order-workspace .sync-strip + .work-body { margin-top: 0; padding-top: 4px; }
+@media (max-width: 640px) {
+  .sync-invites { grid-template-columns: minmax(0, 1fr); }
+  .sync-strip { padding: 10px 12px; }
+}

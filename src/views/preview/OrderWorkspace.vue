@@ -134,6 +134,9 @@ export default {
         const inTransit = initial && !this.merchant && this.orders.find(order => String(order.status) === '2')
         if (initial && this.merchant && (linked || !this.counts.pending)) this.filter = 'all'
         const previousId = this.selectedId
+        const previous = this.orders.find(order => order.id === previousId)
+        if (!preferredId && previous && this.filter !== 'all' &&
+          orderStatus(previous, this.merchant).group !== this.filter) this.filter = 'all'
         this.selectVisible(preferredId || (linked && linked.id) || previousId || (inTransit && inTransit.id))
         if (this.selectedId && previousId === this.selectedId) this.loadDetail()
         return true

@@ -12,7 +12,7 @@
             <div class="work-nav-pages">
               <router-link v-for="page in pages" :key="page.path" :to="page.path" exact-path>{{ page.nav }}</router-link>
             </div>
-            <button type="button" @click="switchRole">切换体验身份 <a-icon type="swap" aria-hidden="true" /></button>
+            <button type="button" @click="switchRole">{{ $sharedDemo.state.access ? '演示入口' : '切换体验身份' }} <a-icon type="swap" aria-hidden="true" /></button>
           </nav>
         </div>
         <div v-if="currentPage" class="work-heading">
@@ -22,11 +22,13 @@
         </div>
       </div>
     </header>
+    <sync-panel v-if="$sharedDemo.state.access" />
     <router-view :key="$route.path" />
   </main>
 </template>
 
 <script>
+import SyncPanel from './SyncPanel.vue'
 const merchantPages = [
   { path: '/merchant/order', nav: '订单调度', title: '商家调度台', description: '为待派车订单选车，查看派车后的配送进度。' },
   { path: '/merchant/schedule', nav: '车次管理', title: '车次管理', description: '按车次查看配送车辆、停靠顺序和每笔订单的签收状态。' },
@@ -50,6 +52,7 @@ const roles = {
 
 export default {
   name: 'WorkspaceShell',
+  components: { SyncPanel },
   computed: {
     roleInfo () {
       return roles[this.$route.meta.previewWorkspace] || roles.customer

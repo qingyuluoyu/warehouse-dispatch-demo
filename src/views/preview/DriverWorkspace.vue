@@ -29,6 +29,10 @@
           <div><h2 id="driver-heading" tabindex="-1">司机任务</h2><p v-if="selected" class="order-code">{{ selected.scheduleCode }}</p></div>
           <span v-if="selected" class="order-tag" :class="'tag-' + tripTone(selected.phase)">{{ tripLabel(selected.phase) }}</span>
         </header>
+        <div v-if="incoming" class="pilot-feedback sync-arrival" aria-live="polite">
+          <strong>收到待发车次 {{ incoming.scheduleCode }}</strong>
+          <button class="work-link" type="button" :disabled="busy" @click="selectTrip(incoming.scheduleCode)">查看新任务</button>
+        </div>
         <p v-if="notice" class="pilot-feedback" role="status">{{ notice }}</p>
         <p v-if="actionError" class="pilot-error" role="alert">{{ actionError }}</p>
         <div v-if="!detail" class="inspector-empty">{{ detailLoading ? '正在读取站点…' : '请选择一个模拟车次。' }}</div>
@@ -67,9 +71,10 @@
                   <button type="button" class="work-link" :disabled="busy" @click="exceptionId = null">取消</button>
                 </div>
               </form>
-              <router-link v-if="stop.item.status === 'exception'" class="work-link"
+              <p v-if="shared && stop.item.status === 'exception'" class="driver-goods">商家已收到异常，可从订单调度页改派。</p>
+              <router-link v-if="stop.item.status === 'exception' && !shared" class="work-link"
                 :to="{ path: '/merchant/order', query: { order: stop.order.code } }">去商家端改派 <a-icon type="right" /></router-link>
-              <router-link v-if="stop.item.status === '3'" class="work-link"
+              <router-link v-if="stop.item.status === '3' && !shared" class="work-link"
                 :to="{ path: '/user/order', query: { order: stop.order.code } }">到用户端看签收 <a-icon type="right" /></router-link>
             </li>
           </ol>
@@ -90,10 +95,14 @@ export default {
   name: 'DriverWorkspace',
   data: () => ({
     trips: [], code: null, detail: null, loading: false, detailLoading: false, busy: false,
-    error: '', actionError: '', notice: '', exceptionId: null, reason: '', detailRequest: 0, exceptionReasons
+    error: '', actionError: '', notice: '', interacted: false, exceptionId: null, reason: '', detailRequest: 0, exceptionReasons
   }),
   computed: {
-    selected () { return this.trips.find(trip => trip.scheduleCode === this.code) }
+    shared () { return !!this.$sharedDemo.state.access },
+    selected () { return this.trips.find(trip => trip.scheduleCode === this.code) },
+    incoming () {
+      return this.shared && this.trips.find(trip => trip.phase === 'planned' && trip.scheduleCode !== this.code)
+    }
   },
   watch: {
     '$route.query.trip' (code) {
@@ -115,8 +124,11 @@ export default {
         if (data.code !== 0) throw new Error(data.message)
         this.trips = data.data.records.slice().sort((a, b) => rank[a.phase] - rank[b.phase])
         const code = this.code || this.$route.query.trip
-        const selected = this.trips.find(trip => trip.scheduleCode === code) || this.trips[0]
-        await this.load(selected?.scheduleCode || null)
+        const current = this.trips.find(trip => trip.scheduleCode === code)
+        const next = this.trips[0]
+        const follow = this.shared && !this.$route.query.trip &&
+          next?.phase === 'planned' && (!this.interacted || !current || ['complete', 'exception'].includes(current.phase))
+        await this.load((follow ? next : current || next)?.scheduleCode || null)
       } catch (error) {
         this.error = '暂时无法读取车次，请刷新。'
       } finally {
@@ -145,6 +157,7 @@ export default {
       }
     },
     selectTrip (code) {
+      this.interacted = true
       this.notice = ''
       this.actionError = ''
       this.detail = null
@@ -167,6 +180,7 @@ export default {
     async run (path, options, notice) {
       if (this.busy || !this.code) return
       this.busy = true
+      this.interacted = true
       this.notice = ''
       this.actionError = ''
       try {

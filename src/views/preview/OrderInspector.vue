@@ -14,7 +14,7 @@
         <a-icon type="check-circle" aria-hidden="true" />
         <div>
           <strong>{{ notice }}</strong>
-          <button type="button" class="work-link" @click="$emit('open-customer', order.code)">
+          <button v-if="!sharedMerchant" type="button" class="work-link" @click="$emit('open-customer', order.code)">
             到用户端查看此单 <a-icon type="right" aria-hidden="true" />
           </button>
         </div>
@@ -38,6 +38,9 @@
             </router-link>
           </div>
         </div>
+
+        <a v-if="sharedMerchant" class="work-link" :href="$sharedDemo.invitation('customer', { order: order.code })"
+          target="_blank" rel="noopener noreferrer">打开此单的用户进度 <a-icon type="right" /></a>
 
         <div v-if="order.status === 'exception' && order.issue" class="pilot-callout pilot-error">
           <strong>配送异常 · {{ order.issue.reason }}</strong>
@@ -87,7 +90,11 @@
             </li>
           </ol>
           <p class="journey-summary">{{ deliverySummary }}</p>
-          <router-link v-if="merchant && order.status === 'assigned' && order.scheduleCode" class="work-link"
+          <a v-if="sharedMerchant && order.status === 'assigned' && order.scheduleCode" class="work-link"
+            :href="$sharedDemo.invitation('driver', { trip: order.scheduleCode })" target="_blank" rel="noopener noreferrer">
+            打开此车次的手机司机链接 <a-icon type="right" />
+          </a>
+          <router-link v-else-if="merchant && order.status === 'assigned' && order.scheduleCode" class="work-link"
             :to="{ path: '/driver/trips', query: { trip: order.scheduleCode } }">
             到司机端确认发车 <a-icon type="right" aria-hidden="true" />
           </router-link>
@@ -137,6 +144,7 @@ export default {
     return { vehicleId: null }
   },
   computed: {
+    sharedMerchant () { return this.merchant && this.$sharedDemo.state.access?.role === 'merchant' },
     status () {
       return orderStatus(this.order, this.merchant)
     },

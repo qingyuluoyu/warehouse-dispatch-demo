@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import { createDemo, demoRoles, isDemoStorageKey } from './demo.js'
+import { createSharedDemo, rolePaths } from './shared-demo.js'
 import Icon from './icons.js'
 import Landing from './views/Landing.vue'
 import WorkspaceShell from './views/preview/WorkspaceShell.vue'
@@ -22,8 +23,9 @@ function getStorage() {
 const storage = getStorage()
 const demo = createDemo(storage, navigator.locks)
 const demoUpdates = Vue.observable({ revision: 0 })
+const shared = createSharedDemo(Vue.observable, () => { demoUpdates.revision++ })
 window.addEventListener('storage', event => {
-  if (event.storageArea === storage && isDemoStorageKey(event.key)) demoUpdates.revision++
+  if (!shared.state.access && event.storageArea === storage && isDemoStorageKey(event.key)) demoUpdates.revision++
 })
 
 const router = new VueRouter({
@@ -50,19 +52,35 @@ const router = new VueRouter({
 })
 
 const account = Vue.observable({ user: {} })
-router.beforeEach((to, _from, next) => {
-  account.user = demoRoles[to.meta.previewWorkspace] || {}
+router.beforeEach(async (to, _from, next) => {
+  const invite = to.query.invite
+  if (invite) {
+    try {
+      const role = await shared.join(invite)
+      const { invite: _, ...query } = to.query
+      const path = to.meta.previewWorkspace === role ? to.path : rolePaths[role]
+      return next({ path, query, replace: true })
+    } catch (error) {
+      shared.leave()
+      shared.state.error = error.status ? error.message : '暂时无法加入共享演示，请检查网络后重新打开链接。'
+      return next({ path: '/login', replace: true })
+    }
+  }
+  const requested = to.meta.previewWorkspace
+  const role = shared.state.access?.role
+  if (role && requested && requested !== role) return next({ path: rolePaths[role], replace: true })
+  account.user = demoRoles[requested] || {}
   next()
 })
 
 Vue.prototype.$store = { state: { account } }
 Vue.prototype.$demoUpdates = demoUpdates
+Vue.prototype.$sharedDemo = shared
 Vue.prototype.$get = function(path, params) {
-  return demo.request(this.$route.meta.previewWorkspace, path, params)
+  const source = shared.state.access ? shared : demo
+  return source.request(this.$route.meta.previewWorkspace, path, params)
 }
-Vue.prototype.$post = function(path, params) {
-  return demo.request(this.$route.meta.previewWorkspace, path, params)
-}
+Vue.prototype.$post = Vue.prototype.$get
 Vue.prototype.$resetDemo = demo.reset
 
 new Vue({ router, render: h => h('router-view') }).$mount('#app')
