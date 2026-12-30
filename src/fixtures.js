@@ -6,7 +6,8 @@ export const addresses = [
 
 export const vehicles = [
   { id: 1, name: '演示配送车', vehicleNo: 'VEH-DEMO-001', vehicleNumber: '演示 A0001', scheduleCode: 'RUN-DEMO-001' },
-  { id: 2, name: '演示周转车', vehicleNo: 'VEH-DEMO-002', vehicleNumber: '演示 A0002', scheduleCode: null }
+  { id: 2, name: '演示周转车', vehicleNo: 'VEH-DEMO-002', vehicleNumber: '演示 A0002', scheduleCode: null },
+  { id: 3, name: '演示备用车', vehicleNo: 'VEH-DEMO-003', vehicleNumber: '演示 A0003', scheduleCode: null }
 ]
 
 const bin = '防震周转箱'

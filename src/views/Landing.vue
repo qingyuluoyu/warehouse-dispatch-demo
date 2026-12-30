@@ -8,7 +8,7 @@
       <div class="hero-copy">
         <p class="hero-location">张家口 · 下花园演示仓</p>
         <h1 id="site-title">从库房出发，<br>看见订单的每一步。</h1>
-        <p>查看待派订单、分配配送车辆，再从收货人的视角追踪进度。</p>
+        <p>从导单派车到司机发车、签收和异常改派，体验同一笔订单的完整过程。</p>
       </div>
       <a class="photo-credit"
         href="https://www.pexels.com/photo/low-angle-shot-of-boxes-standing-on-the-shelves-in-a-warehouse-27111449/"
@@ -27,7 +27,7 @@
             <a-icon class="role-arrow" type="arrow-right" />
           </button>
         </div>
-        <p class="entry-note">派车结果保存在当前浏览器。同一浏览器切换身份可以继续查看进度。</p>
+        <p class="entry-note">模拟订单和操作记录保存在当前浏览器。切换身份可接着体验。</p>
         <div class="reset-entry">
           <button type="button" @click="reset">重置演示数据</button>
           <span v-if="resetDone" role="status">已恢复初始样例</span>
@@ -39,7 +39,8 @@
 
 <script>
 const roles = [
-  { path: '/merchant/order', icon: 'shop', label: '以商家身份体验', description: '查看待配送订单，为订单分配车辆' },
+  { path: '/merchant/order', icon: 'shop', label: '以商家身份体验', description: '导入订单、分配车辆和异常改派' },
+  { path: '/driver/trips', icon: 'car', label: '以司机身份体验', description: '确认发车、逐站签收或上报异常' },
   { path: '/user/order', icon: 'user', label: '以用户身份体验', description: '查看商品明细、收货地址和配送进度' }
 ]
 
@@ -47,8 +48,8 @@ export default {
   name: 'DemoLanding',
   data: () => ({ roles, resetDone: false }),
   methods: {
-    reset() {
-      this.$resetDemo()
+    async reset() {
+      await this.$resetDemo()
       this.resetDone = true
     }
   }

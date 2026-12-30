@@ -39,10 +39,15 @@
           </div>
         </div>
 
+        <div v-if="order.status === 'exception' && order.issue" class="pilot-callout pilot-error">
+          <strong>配送异常 · {{ order.issue.reason }}</strong>
+          <p>{{ merchant ? '请选择另一辆车重新派送。' : '商家正在安排改派。' }}</p>
+        </div>
+
         <form v-if="merchant && dispatchable" class="assignment-box" @submit.prevent="$emit('dispatch', vehicleId)">
           <div class="assignment-heading">
-            <h3>分配配送车辆</h3>
-            <span v-if="!vehiclesLoading && !vehiclesError">{{ vehicles.length }} 辆可选</span>
+            <h3>{{ order.status === 'exception' ? '异常改派' : '分配配送车辆' }}</h3>
+            <span v-if="!vehiclesLoading && !vehiclesError">{{ availableVehicles.length }} 辆可选</span>
           </div>
           <p v-if="vehiclesError" class="assignment-error" role="alert">
             {{ vehiclesError }} <button type="button" class="work-link" @click="$emit('reload-vehicles')">重试</button>
@@ -50,19 +55,19 @@
           <div class="assignment-controls">
             <label>
               <span class="workspace-sr-only">配送车辆</span>
-              <select v-model.number="vehicleId" aria-label="配送车辆" :disabled="vehiclesLoading || dispatching || !vehicles.length">
-                <option v-if="!vehicles.length" :value="null">{{ vehiclesLoading ? '正在读取车辆…' : '暂无可选车辆' }}</option>
-                <option v-for="vehicle in vehicles" :key="vehicle.id" :value="vehicle.id">
+              <select v-model.number="vehicleId" aria-label="配送车辆" :disabled="vehiclesLoading || dispatching || !availableVehicles.length">
+                <option v-if="!availableVehicles.length" :value="null">{{ vehiclesLoading ? '正在读取车辆…' : '暂无可选车辆' }}</option>
+                <option v-for="vehicle in availableVehicles" :key="vehicle.id" :value="vehicle.id">
                   {{ vehicle.name }} · {{ vehicle.vehicleNumber || vehicle.vehicleNo }}
                 </option>
               </select>
             </label>
             <button type="submit" class="work-primary" :disabled="!vehicleId || vehiclesLoading || dispatching || !!vehiclesError">
-              {{ dispatching ? '正在派车…' : '确认派车' }} <a-icon v-if="!dispatching" type="arrow-right" aria-hidden="true" />
+              {{ dispatching ? '正在提交…' : order.status === 'exception' ? '确认改派' : '确认派车' }} <a-icon v-if="!dispatching" type="arrow-right" aria-hidden="true" />
             </button>
           </div>
           <p v-if="dispatchError" class="assignment-error" role="alert">{{ dispatchError }}</p>
-          <p v-else class="assignment-note">{{ vehicleSchedule ? '该车已有车次，订单将加入 ' + vehicleSchedule + '。' : '派车后，用户端会显示配送中和车次编号。' }}</p>
+          <p v-else class="assignment-note">{{ vehicleSchedule ? '该车已有待发车次，本单将加入 ' + vehicleSchedule + '。' : '派车后进入待发车，司机确认发车后才会显示配送中。' }}</p>
         </form>
 
         <div v-if="deliveryStep !== null" class="order-journey">
@@ -82,7 +87,21 @@
             </li>
           </ol>
           <p class="journey-summary">{{ deliverySummary }}</p>
+          <router-link v-if="merchant && order.status === 'assigned' && order.scheduleCode" class="work-link"
+            :to="{ path: '/driver/trips', query: { trip: order.scheduleCode } }">
+            到司机端确认发车 <a-icon type="right" aria-hidden="true" />
+          </router-link>
         </div>
+
+        <details v-if="order.events && order.events.length" class="pilot-history">
+          <summary>履约记录 · {{ order.events.length }} 条</summary>
+          <ol>
+            <li v-for="(item, index) in order.events" :key="index">
+              <div><strong>{{ item.label }}</strong><span>{{ item.summary }}</span></div>
+              <time>{{ formatTime(item.at) }}</time>
+            </li>
+          </ol>
+        </details>
 
         <div class="order-goods">
           <div class="goods-heading"><h3>商品明细</h3><span>{{ formatAmount(order.afterOrderPrice) }}</span></div>
@@ -124,6 +143,10 @@ export default {
     dispatchable () {
       return canDispatch(this.order)
     },
+    availableVehicles () {
+      const previous = this.order && this.order.status === 'exception' ? this.order.issue?.vehicleId : null
+      return this.vehicles.filter(vehicle => vehicle.id !== previous)
+    },
     addressName () {
       return this.detail.address ? this.detail.address.address || '暂无详细地址' : '暂无收货地址'
     },
@@ -132,7 +155,7 @@ export default {
       return address ? [address.province, address.city, address.area].filter(Boolean).join(' · ') : ''
     },
     deliveryStep () {
-      const step = { '1': 0, '2': 2, '3': 3 }[String(this.detail.order.status)]
+      const step = { '1': 0, assigned: 1, '2': 2, '3': 3, exception: 2 }[String(this.detail.order.status)]
       return step === undefined ? null : step
     },
     steps () {
@@ -142,7 +165,9 @@ export default {
       const order = this.detail.order
       const serviceDate = formatTime(order.serviceDate)
       if (this.deliveryStep === 3) return serviceDate ? '收货时间 ' + serviceDate : '订单已收货。'
+      if (order.status === 'exception') return '本次配送出现异常，等待改派。'
       if (this.deliveryStep === 2) return '订单已交给配送车辆。'
+      if (this.deliveryStep === 1) return '车次已安排，等待司机确认发车。'
       return '等待商家分配车辆。'
     },
     vehicleSchedule () {
@@ -151,16 +176,16 @@ export default {
     }
   },
   watch: {
-    vehicles: {
+    availableVehicles: {
       immediate: true,
       handler (vehicles) {
         if (!vehicles.some(vehicle => vehicle.id === this.vehicleId)) {
-          const preferred = vehicles.find(vehicle => !vehicle.scheduleCode) || vehicles[0]
+          const preferred = vehicles.find(vehicle => !vehicle.scheduleCode && !vehicle.activeScheduleCode) || vehicles[0]
           this.vehicleId = preferred ? preferred.id : null
         }
       }
     }
   },
-  methods: { formatAmount }
+  methods: { formatAmount, formatTime }
 }
 </script>

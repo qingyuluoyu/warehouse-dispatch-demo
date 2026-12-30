@@ -30,7 +30,7 @@
           </span>
           <span class="queue-order-end">
             <span class="order-tag" :class="'tag-' + orderStatus(order, merchant).tone">{{ orderStatus(order, merchant).label }}</span>
-            <span class="queue-order-hint">{{ merchant && canDispatch(order) ? '查看派车任务' : '查看进度' }} <a-icon type="right" aria-hidden="true" /></span>
+            <span class="queue-order-hint">{{ merchant && order.status === 'exception' ? '处理改派' : merchant && canDispatch(order) ? '查看派车任务' : '查看进度' }} <a-icon type="right" aria-hidden="true" /></span>
           </span>
         </button>
       </li>

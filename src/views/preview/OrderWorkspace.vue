@@ -1,6 +1,6 @@
 <template>
   <div class="workspace-width work-body">
-    <div class="work-summary" aria-label="按订单状态筛选">
+    <div class="work-summary pilot-order-metrics" aria-label="按订单状态筛选">
       <button v-for="metric in metrics" :key="metric.id" class="summary-item"
         :class="{ 'summary-active': filter === metric.id }" :aria-pressed="filter === metric.id"
         type="button" @click="setFilter(filter === metric.id ? 'all' : metric.id)">
@@ -61,12 +61,14 @@ export default {
     metrics () {
       return [
         { id: 'pending', label: this.merchant ? '待派车' : '等待派车', icon: 'inbox' },
+        { id: 'assigned', label: '待发车', icon: 'schedule' },
         { id: 'transit', label: '配送中', icon: 'car' },
-        { id: 'delivered', label: '已收货', icon: 'check-circle' }
+        { id: 'delivered', label: '已收货', icon: 'check-circle' },
+        { id: 'exception', label: '异常待改派', icon: 'profile' }
       ]
     },
     counts () {
-      const counts = { pending: 0, transit: 0, delivered: 0, other: 0 }
+      const counts = { pending: 0, assigned: 0, transit: 0, delivered: 0, exception: 0, other: 0 }
       this.orders.forEach(order => { counts[orderStatus(order, this.merchant).group]++ })
       return counts
     },
@@ -202,16 +204,16 @@ export default {
       this.dispatching = true
       this.dispatchError = ''
       try {
-        const { data } = await this.$get('/cos/schedule-info/orderBindSchedule', { vehicleId, orderId: order.id })
-        if (data.code !== 0 || data.data !== true) throw new Error('Dispatch failed')
-        this.lastDispatch = { id: order.id, message: '已派车 · ' + vehicle.name + ' · ' + (vehicle.vehicleNumber || vehicle.vehicleNo) }
+        const { data } = await this.$post('/cos/schedule-info/orderBindSchedule', { vehicleId, orderId: order.id })
+        if (data.code !== 0) throw new Error(data.message)
+        this.lastDispatch = { id: order.id, message: (order.status === 'exception' ? '已改派 · ' : '已派车 · ') + vehicle.vehicleNumber }
         this.query = ''
-        this.filter = 'transit'
+        this.filter = 'assigned'
         await this.refreshOrders(order.id)
         this.loadVehicles()
       } catch (error) {
         await this.refreshOrders(order.id)
-        this.dispatchError = '本次派车未能确认，已重新读取订单，请核对最新状态。'
+        this.dispatchError = error.message || '本次派车未能确认，请核对最新状态。'
       } finally {
         this.dispatching = false
       }

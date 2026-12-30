@@ -1,0 +1,81 @@
+.order-workspace {
+  .pilot-order-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pilot-trip-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .summary-assigned, .summary-planned { background: #f3ead8; color: #825f31; }
+  .summary-ended { background: #ebede4; color: #4b5e40; }
+  .summary-exception, .tag-issue { background: #f8e7e0; color: #8b3827; }
+
+  .pilot-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+  .pilot-panel { padding: 18px; }
+  .pilot-callout, .pilot-feedback, .pilot-error {
+    margin: 12px 0; padding: 10px 12px; border: 1px solid var(--work-border); border-radius: 5px;
+    background: #f8f6ee; color: #554a3a; overflow-wrap: anywhere;
+  }
+  .pilot-callout p { margin-top: 4px; }
+  .pilot-callout h3 { font-size: 14px; }
+  .pilot-feedback { background: #edf4eb; color: #36563f; border-color: #cedfcf; }
+  .pilot-error { background: #fff1eb; color: #7e3124; border-color: #ecc9bb; }
+  .pilot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .pilot-actions a.work-primary { text-decoration: none; }
+
+  .csv-actions { display: grid; justify-items: start; gap: 8px; padding-top: 12px; }
+  .csv-actions label { font-weight: 650; }
+  .csv-actions input { display: block; max-width: 100%; color: var(--work-muted); }
+  .csv-actions input::file-selector-button {
+    border: 1px solid #c7b799; border-radius: 4px; color: #614921; background: #fcf4e7;
+    padding: 7px; cursor: pointer; margin-right: 8px;
+  }
+  .csv-summary { display: flex; flex-wrap: wrap; gap: 6px 15px; list-style: none; margin: 12px 0; padding: 0; color: #635542; font-size: 13px; }
+  .csv-preview-list, .csv-issue-list { list-style: none; padding: 0; margin: 0 0 12px; }
+  .csv-preview-list li {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 10px;
+    border-top: 1px solid var(--work-border); padding: 8px 0;
+  }
+  .csv-preview-list li > div { display: grid; color: var(--work-muted); }
+  .csv-preview-list li strong { color: var(--work-ink); }
+  .csv-issue-list { max-height: 210px; overflow: auto; color: #7e3124; }
+  .csv-issue-list li { padding: 3px 0; }
+
+  .pilot-history { border-top: 1px solid var(--work-border); margin-top: 12px; padding-top: 8px; }
+  .pilot-history summary { cursor: pointer; color: #795625; font-weight: 650; }
+  .pilot-history ol { list-style: none; padding: 0; margin: 6px 0 0; }
+  .pilot-history li {
+    display: flex; gap: 6px 11px; flex-wrap: wrap; justify-content: space-between;
+    padding: 7px 3px; border-bottom: 1px solid var(--work-border);
+  }
+  .pilot-history li > div { display: grid; }
+  .pilot-history li span, .pilot-history time { color: var(--work-muted); font-size: 12px; }
+
+  .driver-grid { grid-template-columns: minmax(260px, .72fr) minmax(0, 1.28fr); }
+  .driver-list { margin-top: 8px; padding: 0; }
+  .driver-list .queue-order { min-height: 57px; }
+  .driver-depart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .driver-depart p { font-size: 13px; }
+  .driver-stops { list-style: none; padding: 0; margin: 13px 0 0; display: grid; gap: 8px; }
+  .driver-stops li { border: 1px solid var(--work-border); border-radius: 6px; padding: 10px; }
+  .driver-stop-head {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+  }
+  .driver-stop-head strong { overflow-wrap: anywhere; }
+  .driver-stop-head p, .driver-goods { color: var(--work-muted); font-size: 12px; }
+  .driver-goods { margin-top: 5px; }
+  .driver-actions > button { min-height: 41px; }
+  .exception-form { display: grid; gap: 7px; margin-bottom: 0; }
+  .exception-form label { font-weight: 650; }
+  .exception-form select {
+    min-height: 39px; border: 1px solid #d1c2a8; border-radius: 4px; color: var(--work-ink); background: #fffefa;
+    padding: 4px 6px;
+  }
+
+  @media (max-width: 950px) {
+    .pilot-order-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .pilot-grid, .driver-grid { grid-template-columns: minmax(0, 1fr); }
+    .driver-grid #driver-task { grid-row: 1; }
+    .pilot-panel { padding: 13px; }
+    .work-nav { flex-wrap: wrap; gap: 7px; }
+    .pilot-trip-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .driver-actions > button, .driver-depart button, .exception-form button { min-height: 44px; }
+  }
+}

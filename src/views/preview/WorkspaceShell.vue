@@ -16,7 +16,7 @@
           </nav>
         </div>
         <div v-if="currentPage" class="work-heading">
-          <p><a-icon :type="merchant ? 'shop' : 'user'" aria-hidden="true" /> {{ merchant ? '商家视角' : '用户视角' }}</p>
+          <p><a-icon :type="roleInfo.icon" aria-hidden="true" /> {{ roleInfo.label }}</p>
           <h1>{{ currentPage.title }}</h1>
           <p>{{ currentPage.description }}</p>
         </div>
@@ -29,7 +29,8 @@
 <script>
 const merchantPages = [
   { path: '/merchant/order', nav: '订单调度', title: '商家调度台', description: '为待派车订单选车，查看派车后的配送进度。' },
-  { path: '/merchant/schedule', nav: '车次管理', title: '车次管理', description: '按车次查看配送车辆、停靠顺序和每笔订单的签收状态。' }
+  { path: '/merchant/schedule', nav: '车次管理', title: '车次管理', description: '按车次查看配送车辆、停靠顺序和每笔订单的签收状态。' },
+  { path: '/merchant/import', nav: '导入订单', title: 'CSV 导入订单', description: '载入样例或选择 CSV，核对订单明细后提交。' }
 ]
 
 const customerPages = [
@@ -37,14 +38,24 @@ const customerPages = [
   { path: '/user/address', nav: '收货地址', title: '收货地址', description: '选择收货点，查看发往这个地址的订单与配送进度。' }
 ]
 
+const roles = {
+  merchant: { icon: 'shop', label: '商家视角', pages: merchantPages },
+  customer: { icon: 'user', label: '用户视角', pages: customerPages },
+  driver: {
+    icon: 'car', label: '司机视角', pages: [
+      { path: '/driver/trips', nav: '司机任务', title: '司机配送台', description: '确认发车，逐站签收或上报配送异常。' }
+    ]
+  }
+}
+
 export default {
   name: 'WorkspaceShell',
   computed: {
-    merchant () {
-      return this.$route.meta.previewWorkspace === 'merchant'
+    roleInfo () {
+      return roles[this.$route.meta.previewWorkspace] || roles.customer
     },
     pages () {
-      return this.merchant ? merchantPages : customerPages
+      return this.roleInfo.pages
     },
     currentPage () {
       return this.pages.find(page => page.path === this.$route.path)
@@ -60,3 +71,4 @@ export default {
 
 <style src="./workspace.less" lang="less"></style>
 <style src="./logistics.less" lang="less"></style>
+<style src="./pilot.less" lang="less"></style>

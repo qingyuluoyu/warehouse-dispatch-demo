@@ -1,159 +1,123 @@
-import { addresses, orders, stops, vehicles, warehouse } from './fixtures.js'
+import { addresses, orders } from './fixtures.js'
+import { validateCsv } from './csv.js'
+import { closeStop, depart, dispatch, importOrders, initialState, listTrips, listVehicles, orderDetail, tripDetail } from './fulfillment.js'
 
 export const demoRoles = {
   merchant: { userId: 2 },
-  customer: { userId: 3 }
+  customer: { userId: 3 },
+  driver: { userId: 4 }
 }
 
-const prefix = 'warehouse-dispatch-demo:v1:'
-const distanceTo = { 1: 5400, 2: 5800, 3: 7200 }
-const keyFor = id => prefix + id
+const legacyPrefix = 'warehouse-dispatch-demo:v1:'
+const storageKey = 'warehouse-dispatch-demo:v2:state'
 const success = data => ({ data: { code: 0, data } })
-const failure = () => ({ data: { code: 1, data: null } })
+const failure = message => ({ data: { code: 1, message } })
 
 export function isDemoStorageKey(key) {
-  return key === null || (typeof key === 'string' && key.startsWith(prefix))
+  return key === null || key === storageKey || (typeof key === 'string' && key.startsWith(legacyPrefix))
 }
 
 export function createDemo(storage, locks) {
-  const memory = new Map()
+  let memory = initialState()
   let persistent = Boolean(storage)
 
-  function readAssignment(orderId) {
-    try {
-      const raw = persistent ? storage.getItem(keyFor(orderId)) : memory.get(orderId)
-      const record = raw ? JSON.parse(raw) : null
-      return record && vehicles.some(vehicle => vehicle.id === record.vehicleId) &&
-        Number.isFinite(record.assignedAt) ? record : null
-    } catch {
-      return null
-    }
-  }
-
-  function saveAssignment(orderId, record) {
-    const raw = JSON.stringify(record)
-    memory.set(orderId, raw)
+  function readState() {
     if (persistent) {
       try {
-        storage.setItem(keyFor(orderId), raw)
+        const raw = storage.getItem(storageKey)
+        if (raw) {
+          const saved = JSON.parse(raw)
+          if (saved?.version === 2 && Array.isArray(saved.orders) && Array.isArray(saved.trips) &&
+            Number.isInteger(saved.nextOrderId) && Number.isInteger(saved.nextTripId)) memory = saved
+        } else {
+          const legacy = []
+          for (const order of orders) {
+            try {
+              const record = JSON.parse(storage.getItem(legacyPrefix + order.id))
+              if (record) legacy.push({ orderId: order.id, ...record })
+            } catch { /* Ignore unreadable older demo entries. */ }
+          }
+          memory = initialState(legacy)
+        }
+      } catch {
+        persistent = false
+      }
+    }
+    return structuredClone(memory)
+  }
+
+  function saveState(state) {
+    memory = state
+    if (persistent) {
+      try {
+        storage.setItem(storageKey, JSON.stringify(state))
       } catch {
         persistent = false
       }
     }
   }
 
-  function scheduleFor(vehicle) {
-    return vehicle.scheduleCode || 'SCH-DEMO-' + String(vehicle.id).padStart(3, '0')
+  function serial(action) {
+    return locks?.request ? locks.request(storageKey, action) : action()
   }
 
-  function snapshot() {
-    const assignedOrders = orders
-      .filter(order => order.status === '1')
-      .map(order => ({ order, assignment: readAssignment(order.id) }))
-      .filter(item => item.assignment)
-      .sort((left, right) => left.assignment.assignedAt - right.assignment.assignedAt || left.order.id - right.order.id)
-
-    const currentStops = stops.concat(assignedOrders.map(({ order, assignment }) => {
-      const vehicle = vehicles.find(item => item.id === assignment.vehicleId)
-      return { orderId: order.id, vehicleId: vehicle.id, scheduleCode: scheduleFor(vehicle), distance: distanceTo[order.addressId] }
-    }))
-    const byOrder = new Map(currentStops.map(stop => [stop.orderId, stop]))
-    const currentOrders = orders.map(order => {
-      const stop = byOrder.get(order.id)
-      return { ...order, status: stop && order.status === '1' ? '2' : order.status, scheduleCode: stop ? stop.scheduleCode : null }
+  function change(action) {
+    return serial(() => {
+      const state = readState()
+      const result = action(state, new Date().toISOString())
+      if (result.code === 0) saveState(state)
+      return { data: result }
     })
-    const activeVehicles = vehicles.map(vehicle => {
-      const active = currentStops.find(stop => stop.vehicleId === vehicle.id &&
-        currentOrders.some(order => order.id === stop.orderId && order.status === '2'))
-      return { ...vehicle, scheduleCode: active ? active.scheduleCode : null }
-    })
-    return { orders: currentOrders, stops: currentStops, vehicles: activeVehicles }
-  }
-
-  function detail(order) {
-    const { orderItem, ...summary } = order
-    return { order: summary, orderItem, address: addresses.find(item => item.id === order.addressId) }
-  }
-
-  function tripRecords(snapshot) {
-    const trips = new Map()
-    for (const stop of snapshot.stops) {
-      const order = snapshot.orders.find(item => item.id === stop.orderId)
-      const vehicle = snapshot.vehicles.find(item => item.id === stop.vehicleId)
-      if (!trips.has(stop.scheduleCode)) {
-        trips.set(stop.scheduleCode, {
-          ...vehicle, scheduleCode: stop.scheduleCode, totalDistance: 0, orderCount: 0, overOrderCount: 0
-        })
-      }
-      const trip = trips.get(stop.scheduleCode)
-      trip.totalDistance += stop.distance
-      trip.orderCount++
-      if (order.status === '3') trip.overOrderCount++
-    }
-    return [...trips.values()].sort((left, right) => right.scheduleCode.localeCompare(left.scheduleCode))
-  }
-
-  function beginDispatch(orderId, vehicleId) {
-    const order = orders.find(item => item.id === Number(orderId))
-    const vehicle = vehicles.find(item => item.id === Number(vehicleId))
-    if (!order || !vehicle || order.status !== '1') return failure()
-    const assign = () => {
-      const existing = readAssignment(order.id)
-      if (existing) return existing.vehicleId === vehicle.id ? success(true) : failure()
-      saveAssignment(order.id, { vehicleId: vehicle.id, assignedAt: Date.now() })
-      return success(true)
-    }
-    return locks ? locks.request(keyFor(order.id), assign) : assign()
   }
 
   async function request(role, path, options = {}) {
-    if (!demoRoles[role]) return failure()
+    if (!Object.hasOwn(demoRoles, role)) return failure('当前身份不可用。')
+
     if (path === '/cos/schedule-info/orderBindSchedule') {
-      return role === 'merchant' ? beginDispatch(options.orderId, options.vehicleId) : failure()
+      return role === 'merchant' ? change((state, at) => dispatch(state, options, at)) : failure('请切换到商家身份。')
+    }
+    if (path === '/demo/orders/import') {
+      return role === 'merchant' ? change((state, at) => importOrders(state, options.text, at)) : failure('请切换到商家身份。')
+    }
+    if (path === '/demo/trips/depart') {
+      return role === 'driver' ? change((state, at) => depart(state, options, at)) : failure('请切换到司机身份。')
+    }
+    if (path === '/demo/stops/sign' || path === '/demo/stops/exception') {
+      return role === 'driver'
+        ? change((state, at) => closeStop(state, options, at, path.endsWith('/exception')))
+        : failure('请切换到司机身份。')
     }
 
-    const current = snapshot()
-    if (path === '/cos/order-info/page') {
-      const sorted = current.orders.slice().sort((a, b) => b.createDate.localeCompare(a.createDate))
-      return success({ records: sorted, total: sorted.length })
+    const state = readState()
+    if (path === '/demo/orders/preview') {
+      return role === 'merchant' ? success(validateCsv(options.text, state.orders)) : failure('请切换到商家身份。')
     }
-    if (path.startsWith('/cos/order-info/')) {
-      const id = Number(path.split('/').pop())
-      const order = current.orders.find(item => item.id === id)
-      return order ? { data: { code: 0, ...detail(order) } } : failure()
+    if (path === '/cos/order-info/page' && role !== 'driver') {
+      const records = state.orders.sort((a, b) => b.createDate.localeCompare(a.createDate) || b.id - a.id)
+      return success({ records, total: records.length })
+    }
+    if (path.startsWith('/cos/order-info/') && role !== 'driver') {
+      const order = state.orders.find(item => item.id === Number(path.split('/').pop()))
+      return order ? { data: { code: 0, ...orderDetail(order) } } : failure('该订单已不存在。')
     }
     if (role === 'customer' && path === '/cos/address-info/listByUserId/' + demoRoles.customer.userId) {
       return success(addresses)
     }
     if (role === 'merchant' && path === '/cos/vehicle-info/selectVehicleByMerchant/' + demoRoles.merchant.userId) {
-      return success(current.vehicles)
+      return success(listVehicles(state))
     }
-    if (role === 'merchant' && path === '/cos/schedule-info/page') {
-      const trips = tripRecords(current)
-      return success({ records: trips, total: trips.length })
+    if (role !== 'customer' && path === '/cos/schedule-info/page') {
+      const records = listTrips(state)
+      return success({ records, total: records.length })
     }
-    if (role === 'merchant' && path === '/cos/schedule-info/querySchedule') {
-      const selected = current.stops.filter(stop => stop.scheduleCode === options.scheduleCode)
-      if (!selected.length) return failure()
-      const vehicle = current.vehicles.find(item => item.id === selected[0].vehicleId)
-      const schedule = selected.map((stop, index) => {
-        const order = current.orders.find(item => item.id === stop.orderId)
-        return { ...detail(order), item: { id: order.id, indexNo: index + 1, status: order.status === '3' ? '1' : '0' } }
-      })
-      return { data: { code: 0, vehicle, merchant: warehouse, schedule } }
+    if (role !== 'customer' && path === '/cos/schedule-info/querySchedule') {
+      return { data: tripDetail(state, options.scheduleCode) }
     }
-
-    return failure()
+    return failure('暂时无法读取该记录。')
   }
 
   function reset() {
-    memory.clear()
-    if (!storage) return
-    try {
-      for (const order of orders) storage.removeItem(keyFor(order.id))
-    } catch {
-      persistent = false
-    }
+    return serial(() => saveState(initialState()))
   }
 
   return { request, reset }

@@ -1,6 +1,6 @@
 <template>
   <div class="workspace-width work-body trip-workspace">
-    <div class="work-summary" aria-label="按车次状态筛选">
+    <div class="work-summary pilot-trip-metrics" aria-label="按车次状态筛选">
       <button v-for="metric in metrics" :key="metric.id" class="summary-item" type="button"
         :class="{ 'summary-active': filter === metric.id }" :aria-pressed="filter === metric.id" @click="selectFilter(metric.id)">
         <span class="summary-icon" :class="'summary-' + metric.id"><a-icon :type="metric.icon" aria-hidden="true" /></span>
@@ -44,8 +44,8 @@
                 <span class="queue-order-meta">{{ trip.orderCount }} 单 <span aria-hidden="true">·</span> {{ tripDistance(trip.totalDistance) }}</span>
               </span>
               <span class="queue-order-end">
-                <span class="order-tag" :class="tripIsComplete(trip) ? 'tag-complete' : 'tag-travel'">
-                  {{ tripIsComplete(trip) ? '已完成' : '配送中' }}
+                <span class="order-tag" :class="'tag-' + tripTone(trip.phase)">
+                  {{ tripLabel(trip.phase) }}
                 </span>
                 <span class="queue-order-hint">查看站点 <a-icon type="right" aria-hidden="true" /></span>
               </span>
@@ -62,7 +62,10 @@
 
 <script>
 import TripInspector from './TripInspector.vue'
-import { tripDistance, tripIsComplete } from './trips'
+import { tripDistance, tripLabel, tripTone } from './trips.js'
+
+const tripGroup = { planned: 'planned', active: 'transit', complete: 'ended', exception: 'ended' }
+const orderOfPhase = { active: 0, planned: 1, exception: 2, complete: 3 }
 
 export default {
   name: 'TripWorkspace',
@@ -75,17 +78,18 @@ export default {
   },
   computed: {
     metrics () {
-      const completed = this.trips.filter(tripIsComplete).length
+      const count = group => this.trips.filter(trip => tripGroup[trip.phase] === group).length
       return [
         { id: 'all', label: '全部车次', icon: 'schedule', count: this.trips.length },
-        { id: 'transit', label: '配送中', icon: 'car', count: this.trips.length - completed },
-        { id: 'delivered', label: '已完成', icon: 'check-circle', count: completed }
+        { id: 'planned', label: '待发车', icon: 'inbox', count: count('planned') },
+        { id: 'transit', label: '配送中', icon: 'car', count: count('transit') },
+        { id: 'ended', label: '已结束', icon: 'check-circle', count: count('ended') }
       ]
     },
     visibleTrips () {
       const term = this.query.trim().toLowerCase()
       return this.trips.filter(trip => {
-        const state = tripIsComplete(trip) ? 'delivered' : 'transit'
+        const state = tripGroup[trip.phase]
         const matchesState = this.filter === 'all' || state === this.filter
         const value = [trip.scheduleCode, trip.vehicleNumber, trip.vehicleNo, trip.name].join(' ').toLowerCase()
         return matchesState && value.includes(term)
@@ -105,8 +109,9 @@ export default {
   mounted () { this.loadTrips() },
   beforeDestroy () { this.detailRequest++ },
   methods: {
-    tripIsComplete,
     tripDistance,
+    tripLabel,
+    tripTone,
     selectFilter (filter) {
       this.filter = filter
       this.keepVisible(this.selectedCode)
@@ -150,7 +155,7 @@ export default {
         const { data } = await this.$get('/cos/schedule-info/page', { merchantId, current: 1, size: 50 })
         if (data.code !== 0 || !data.data || !Array.isArray(data.data.records)) throw new Error('Trips unavailable')
         const previous = this.selectedCode
-        this.trips = data.data.records.slice().sort((left, right) => Number(tripIsComplete(left)) - Number(tripIsComplete(right)))
+        this.trips = data.data.records.slice().sort((left, right) => orderOfPhase[left.phase] - orderOfPhase[right.phase])
         this.total = Number(data.data.total)
         if (!this.loaded) {
           this.selectLinkedTrip(this.$route.query.trip)

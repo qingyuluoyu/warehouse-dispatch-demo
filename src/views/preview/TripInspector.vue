@@ -5,8 +5,8 @@
         <h2 id="trip-heading" tabindex="-1">配送站点</h2>
         <p v-if="trip" class="order-code">{{ trip.scheduleCode }}</p>
       </div>
-      <span v-if="trip" class="order-tag" :class="complete ? 'tag-complete' : 'tag-travel'">
-        {{ complete ? '已完成' : '配送中' }}
+      <span v-if="trip" class="order-tag" :class="'tag-' + tripTone(trip.phase)">
+        {{ tripLabel(trip.phase) }}
       </span>
     </header>
     <div v-if="!trip" class="inspector-empty">选择一个车次，查看配送车辆和停靠站点。</div>
@@ -38,9 +38,10 @@
           <div class="route-stop-main">
             <strong>{{ stop.address && stop.address.address ? stop.address.address : '暂无地址名称' }}</strong>
             <p>{{ orderTitle(stop.order) }} <span class="work-separator">·</span> <span class="order-code">{{ stop.order.code }}</span></p>
+            <p v-if="stop.item.reason">异常原因 · {{ stop.item.reason }}</p>
           </div>
           <div class="route-stop-actions">
-            <span class="order-tag" :class="signed(stop) ? 'tag-complete' : 'tag-travel'">{{ signed(stop) ? '已签收' : '待签收' }}</span>
+            <span class="order-tag" :class="'tag-' + stopTone(stop.item.status)">{{ stopLabel(stop.item.status) }}</span>
             <router-link class="work-link" :to="{ path: '/merchant/order', query: { order: stop.order.code } }">
               查看订单 <a-icon type="right" aria-hidden="true" />
             </router-link>
@@ -54,25 +55,17 @@
 
 <script>
 import { orderTitle } from './orders'
-import { tripIsComplete } from './trips'
+import { stopLabel, stopTone, tripLabel, tripTone } from './trips.js'
 
 export default {
   name: 'TripInspector',
   props: { trip: Object, detail: Object, loading: Boolean, error: String },
   computed: {
-    complete () {
-      return tripIsComplete(this.trip)
-    },
     stops () {
       const rows = this.detail ? this.detail.schedule : []
       return rows.slice().sort((left, right) => Number(left.item.indexNo) - Number(right.item.indexNo))
     }
   },
-  methods: {
-    orderTitle,
-    signed (stop) {
-      return String(stop.item.status) === '1'
-    }
-  }
+  methods: { orderTitle, stopLabel, stopTone, tripLabel, tripTone }
 }
 </script>

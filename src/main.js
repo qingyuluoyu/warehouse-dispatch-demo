@@ -7,6 +7,8 @@ import WorkspaceShell from './views/preview/WorkspaceShell.vue'
 import OrderWorkspace from './views/preview/OrderWorkspace.vue'
 import TripWorkspace from './views/preview/TripWorkspace.vue'
 import AddressWorkspace from './views/preview/AddressWorkspace.vue'
+import ImportWorkspace from './views/preview/ImportWorkspace.vue'
+import DriverWorkspace from './views/preview/DriverWorkspace.vue'
 import './site.css'
 
 Vue.config.productionTip = false
@@ -37,6 +39,8 @@ const router = new VueRouter({
         { path: '', redirect: '/login' },
         { path: 'merchant/order', component: OrderWorkspace, meta: { previewWorkspace: 'merchant' } },
         { path: 'merchant/schedule', component: TripWorkspace, meta: { previewWorkspace: 'merchant' } },
+        { path: 'merchant/import', component: ImportWorkspace, meta: { previewWorkspace: 'merchant' } },
+        { path: 'driver/trips', component: DriverWorkspace, meta: { previewWorkspace: 'driver' } },
         { path: 'user/order', component: OrderWorkspace, meta: { previewWorkspace: 'customer' } },
         { path: 'user/address', component: AddressWorkspace, meta: { previewWorkspace: 'customer' } }
       ]
@@ -54,6 +58,9 @@ router.beforeEach((to, _from, next) => {
 Vue.prototype.$store = { state: { account } }
 Vue.prototype.$demoUpdates = demoUpdates
 Vue.prototype.$get = function(path, params) {
+  return demo.request(this.$route.meta.previewWorkspace, path, params)
+}
+Vue.prototype.$post = function(path, params) {
   return demo.request(this.$route.meta.previewWorkspace, path, params)
 }
 Vue.prototype.$resetDemo = demo.reset
