@@ -1,0 +1,10 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; background: #f2f1ec; font: 14px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+button, select, input { font: inherit; }
+a { text-decoration: none; }
+.anticon { display: inline-flex; flex: none; align-items: center; justify-content: center; font-style: normal; line-height: 1; }
+.anticon svg { width: 1em; height: 1em; fill: currentColor; display: block; }
+.icon-loading { animation: icon-spin .75s linear infinite; }
+@keyframes icon-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-loading { animation: none; } }

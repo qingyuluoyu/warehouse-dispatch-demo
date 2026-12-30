@@ -1,0 +1,90 @@
+.order-workspace {
+  .summary-all { background: #eee9dd; color: #715938; }
+  .trip-columns { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); }
+  .trip-inspector { padding: 19px 18px; }
+  .trip-run-summary {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 15px;
+    margin-top: 12px; padding: 12px; border: 1px solid var(--work-border); border-radius: 6px; background: #f8f6ee;
+  }
+  .trip-vehicle-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .trip-vehicle-name > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+  .trip-vehicle-name > div span { color: var(--work-muted); font-size: 12px; }
+  .trip-progress > div { display: flex; justify-content: space-between; gap: 6px; color: var(--work-muted); font-size: 12px; }
+  .trip-progress strong { color: #485b42; white-space: nowrap; }
+  .trip-progress progress { width: 100%; height: 7px; margin-top: 5px; appearance: none; border: 0; border-radius: 2px; color: #61765c; background: #dfded2; }
+  .trip-progress progress::-webkit-progress-bar { border-radius: 2px; background: #dfded2; }
+  .trip-progress progress::-webkit-progress-value { border-radius: 2px; background: #61765c; }
+  .trip-progress progress::-moz-progress-bar { background: #61765c; }
+
+  .trip-route { margin: 13px 0 0; padding: 0; list-style: none; }
+  .trip-route li {
+    position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 11px; align-items: start;
+    min-height: 61px; padding: 9px 0 11px;
+  }
+  .trip-route li:not(:last-child)::before {
+    content: ''; position: absolute; top: 22px; bottom: -17px; left: 14px; width: 1px; background: #cfbda1;
+  }
+  .route-marker {
+    position: relative; z-index: 1; display: grid; place-items: center; width: 29px; height: 29px;
+    border: 1px solid #dec6a7; border-radius: 50%; color: #765229; background: #fbf1df; font-size: 12px; font-weight: 750;
+  }
+  .trip-origin .route-marker { color: #e9c89e; background: #30382d; border-color: #30382d; }
+  .route-stop-main strong { display: block; margin-top: 2px; font-size: 14px; overflow-wrap: anywhere; }
+  .route-stop-main p { margin-top: 3px; color: var(--work-muted); font-size: 12px; overflow-wrap: anywhere; }
+  .route-stop-actions { display: grid; justify-items: end; gap: 1px; }
+  .route-stop-actions .work-link { font-size: 12px; min-height: 24px; }
+
+  .address-cards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; }
+  .address-card {
+    display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 160px; height: 100%; padding: 13px 15px;
+    border: 1px solid var(--work-border); border-radius: 8px; color: var(--work-ink); background: var(--work-panel); text-align: left;
+  }
+  .address-card:hover { border-color: #bfa987; background: #faf8f1; }
+  .address-card.address-card-selected { border-color: #ba884e; box-shadow: inset 0 0 0 1px #e3c49d; background: #fff7e9; }
+  .address-card-top, .address-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .address-pin { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 5px; background: #eeece2; color: #65583f; font-size: 18px; }
+  .address-card-selected .address-pin { background: #efdfc4; color: #824e1f; }
+  .address-area, .address-region, .address-card-bottom { color: var(--work-muted); font-size: 12px; }
+  .address-card > strong { margin-top: 5px; font-size: 17px; overflow-wrap: anywhere; }
+  .address-card-bottom { width: 100%; padding-top: 8px; margin-top: auto; border-top: 1px solid #e8e2d6; color: #775a34; }
+  .address-details-grid { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1.24fr); align-items: start; gap: 16px; }
+  .address-summary { padding: 16px 18px; }
+  .address-summary h2 { font-size: 19px; }
+  .address-summary dl { display: grid; margin: 8px 0 0; }
+  .address-summary dl > div { display: grid; grid-template-columns: 65px minmax(0, 1fr); gap: 7px; padding: 8px 0; }
+  .address-summary dl > div + div { border-top: 1px solid #eeece4; }
+  .address-summary dt { color: var(--work-muted); font-size: 12px; }
+  .address-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .related-order-list { margin: 0; padding: 0 16px 12px; list-style: none; }
+  .related-order-list li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 13px;
+    min-height: 57px; padding: 7px 0; border-top: 1px solid var(--work-border);
+  }
+  .related-order-main p { margin-top: 3px; color: var(--work-muted); font-size: 12px; }
+  .related-order-list .work-link { font-size: 13px; white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .trip-columns, .address-details-grid { grid-template-columns: minmax(0, 1fr); }
+    .trip-inspector, .address-summary { padding: 14px; }
+    .address-cards { gap: 6px; }
+    .address-card { min-height: 145px; padding: 9px; }
+    .address-card > strong { font-size: 14px; }
+    .address-pin { width: 27px; height: 27px; font-size: 15px; }
+    .address-card-top { align-items: flex-start; flex-wrap: wrap; }
+  }
+  @media (max-width: 460px) {
+    .address-cards { grid-template-columns: minmax(0, 1fr); }
+    .address-card { min-height: 66px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 9px 10px; }
+    .address-card-top { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+    .address-card-top .address-pin, .address-card-top .address-area { display: none; }
+    .address-card > strong { grid-column: 1; grid-row: 1; margin-top: 0; }
+    .address-region { grid-column: 1; grid-row: 2; }
+    .address-card-bottom { grid-column: 2; grid-row: 2; width: auto; margin: 0; padding: 0; border-top: 0; }
+    .trip-run-summary { gap: 7px; padding: 9px; }
+    .trip-vehicle-name { gap: 5px; }
+    .trip-vehicle-name .destination-icon { width: 28px; height: 28px; }
+    .related-order-list { padding-right: 10px; padding-left: 10px; }
+    .related-order-list li { gap: 4px 7px; }
+    .related-order-list .work-link { font-size: 12px; }
+  }
+}

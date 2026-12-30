@@ -1,0 +1,21 @@
+{
+  "name": "warehouse-dispatch-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ant-design/icons-svg": "4.6.0",
+    "vue": "2.7.16",
+    "vue-router": "3.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue2": "2.3.4",
+    "less": "4.9.1",
+    "vite": "7.3.8"
+  }
+}
